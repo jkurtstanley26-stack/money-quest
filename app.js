@@ -52,7 +52,7 @@ const COLORS = ['#0F5C4D', '#C2410C', '#1D4ED8', '#A6192E', '#6C2BD9', '#0E7490'
 const TITLES = ['Bill Rookie', 'Bill Tamer', 'Bill Boss', 'Peso Hero', 'Budget Legend', 'Money Master'];
 
 /* ---------- icons ---------- */
-const sv = (d, s = 20, c = 'currentColor') => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const sv = (d, s = 20, c = 'currentColor') => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const I = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z',
   bills: 'M13 2 4 14h7l-1 8 9-12h-7z',
@@ -79,7 +79,7 @@ const blank = () => ({
   bills: [], accounts: [], goals: [], history: [],
   xp: 0, streak: 0, later: { date: '', ids: [] }, lastNudge: '',
   notif: { days: [3, 1, 0], time: '08:00', tone: 'friendly' }, autoLock: 1,
-  profile: { name: '', photo: '' }
+  profile: { name: '', photo: '' }, theme: 'auto'
 });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { S = blank(); }
@@ -117,9 +117,20 @@ function toast(text, action) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; ui.toastAction = null; }, action ? 6000 : 3500);
 }
 
+/* ---------- theme ---------- */
+const darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  const t = S.theme === 'dark' || (S.theme !== 'light' && darkMQ && darkMQ.matches) ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'dark' ? '#08130F' : '#0E2A24';
+}
+applyTheme();
+if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));
+
 /* ---------- render ---------- */
 const app = $('#app');
 function render() {
+  applyTheme();
   if (ui.locked) { app.innerHTML = lockView(); return; }
   let body;
   if (ui.page === 'settings') body = settingsView();
@@ -184,19 +195,19 @@ function homeView() {
     <div class="row" style="gap:8px"><button class="icon-btn" data-act="openSettings" aria-label="Settings">${sv(I.gear)}</button>
     <button class="icon-btn" data-act="lockNow" aria-label="Lock app">${sv(I.lock)}</button></div></div>
     ${hero}
-    <button class="list-btn" data-act="tab" data-v="bills"><span class="badge" style="background:#FFF3CC;font-size:22px">${soon.length}</span>
-      <span class="grow"><span style="display:block;font-weight:700">${soon.length === 1 ? 'More bill' : 'More bills'} in the next 15 days</span><span class="small muted" style="display:block">${sub}</span></span>${sv(I.next, 20, '#55706A')}</button>
-    <div class="list-btn" style="cursor:default"><span class="badge" style="background:#DDF0EA">${sv(I.money, 22, '#0F5C4D')}</span>
+    <button class="list-btn" data-act="tab" data-v="bills"><span class="badge" style="background:var(--tint-sun);font-size:22px">${soon.length}</span>
+      <span class="grow"><span style="display:block;font-weight:700">${soon.length === 1 ? 'More bill' : 'More bills'} in the next 15 days</span><span class="small muted" style="display:block">${sub}</span></span>${sv(I.next, 20, 'var(--muted)')}</button>
+    <div class="list-btn" style="cursor:default"><span class="badge" style="background:var(--tint-green)">${sv(I.money, 22, 'var(--green-text)')}</span>
       <button class="grow" data-act="tab" data-v="money" style="border:0;background:none;padding:0;text-align:left"><span style="display:block;font-weight:700">My money</span>
       <span class="small muted" style="display:block">${ui.showTotal ? peso(total()) : '₱ ••••••'} in ${S.accounts.length} ${S.accounts.length === 1 ? 'account' : 'accounts'}</span></button>
       <button class="btn dark small" data-act="toggleTotal">${ui.showTotal ? 'Hide' : 'Show'}</button></div>
-    ${g ? goalRow(g) : `<button class="list-btn" data-act="tab" data-v="goals"><span class="badge" style="background:#EEF6F3">${sv(I.goals, 22, '#0F5C4D')}</span><span class="grow"><span style="display:block;font-weight:700">Set a goal</span><span class="small muted">Save for something that matters</span></span>${sv(I.next, 20, '#55706A')}</button>`}`;
+    ${g ? goalRow(g) : `<button class="list-btn" data-act="tab" data-v="goals"><span class="badge" style="background:var(--tint-mint)">${sv(I.goals, 22, 'var(--green-text)')}</span><span class="grow"><span style="display:block;font-weight:700">Set a goal</span><span class="small muted">Save for something that matters</span></span>${sv(I.next, 20, 'var(--muted)')}</button>`}`;
 }
 function goalRow(g) {
   const p = Math.min(100, Math.round(g.saved / g.target * 100)) || 0;
   const w = weeklyFor(g);
-  return `<button class="list-btn" data-act="tab" data-v="goals"><span class="ring" style="width:48px;height:48px;background:conic-gradient(#0F5C4D 0 ${p}%,#E6EEEA ${p}% 100%)"><span style="width:36px;height:36px;font-size:11px">${p}%</span></span>
-    <span class="grow"><span style="display:block;font-weight:700">${esc(g.name)}</span><span class="small muted">${w != null ? peso(Math.ceil(w)) + ' this week' : peso(g.saved) + ' of ' + peso(g.target)}</span></span>${sv(I.next, 20, '#55706A')}</button>`;
+  return `<button class="list-btn" data-act="tab" data-v="goals"><span class="ring" style="width:48px;height:48px;background:conic-gradient(var(--green-text) 0 ${p}%,var(--track) ${p}% 100%)"><span style="width:36px;height:36px;font-size:11px">${p}%</span></span>
+    <span class="grow"><span style="display:block;font-weight:700">${esc(g.name)}</span><span class="small muted">${w != null ? peso(Math.ceil(w)) + ' this week' : peso(g.saved) + ' of ' + peso(g.target)}</span></span>${sv(I.next, 20, 'var(--muted)')}</button>`;
 }
 
 /* ----- bills ----- */
@@ -217,7 +228,7 @@ function billsView() {
       <button class="btn ${soon ? 'sun' : 'coral'} small" data-act="pay" data-id="${b.id}">Mark paid</button></div>`; }).join('')}</section>`).join('')
       : `<div class="empty">No bills yet. Send a screenshot of a bill and I'll fill it in for you.</div>`}
     <button class="btn ghost block" data-act="newBill">+ Add a bill by typing</button>
-    ${S.history.length ? `<div class="row bghead" style="margin-top:6px"><span class="chip" style="background:#EEF8F4;color:var(--green)">Cleared</span><span class="small muted" style="font-weight:600">recently paid</span></div>` + S.history.slice(0, 5).map((h) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid #EEF3F1;padding:6px 0"><span><strong>${esc(h.name)}</strong> · ${peso(h.amount)}</span><span class="muted">${fmtDate(h.paidOn)} · +${h.xp} XP</span></div>`).join('') : ''}`;
+    ${S.history.length ? `<div class="row bghead" style="margin-top:6px"><span class="chip" style="background:var(--tint-done);color:var(--green-text)">Cleared</span><span class="small muted" style="font-weight:600">recently paid</span></div>` + S.history.slice(0, 5).map((h) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid #EEF3F1;padding:6px 0"><span><strong>${esc(h.name)}</strong> · ${peso(h.amount)}</span><span class="muted">${fmtDate(h.paidOn)} · +${h.xp} XP</span></div>`).join('') : ''}`;
 }
 
 function billGroups(list) {
@@ -225,7 +236,7 @@ function billGroups(list) {
     ['Late', (d) => d < 0, 'var(--danger)', '#fff'],
     ['This week', (d) => d >= 0 && d <= 7, 'var(--sun)', 'var(--ink)'],
     ['Next 15 days', (d) => d >= 8 && d <= 15, 'var(--green)', '#fff'],
-    ['Later', (d) => d > 15, '#DDF0EA', 'var(--ink)']
+    ['Later', (d) => d > 15, 'var(--tint-green)', 'var(--text)']
   ];
   const sorted = list.slice().sort((a, b) => String(a.due).localeCompare(String(b.due)));
   return defs.map(([title, test, bg, fg]) => ({ title, bg, fg, items: sorted.filter((b) => test(daysUntil(b.due))) })).filter((g) => g.items.length);
@@ -244,7 +255,7 @@ function scanView() {
     const warn = (k) => !f[k] ? '<span style="color:var(--danger)"> · please check</span>' : '';
     return `<h1>Add a bill</h1>
       <div class="row" style="align-items:flex-start">${sc.url ? `<img src="${sc.url}" alt="Your screenshot" style="width:110px;border-radius:12px;border:1px solid var(--line)">` : ''}
-      <div class="grow"><p style="font-weight:800;color:var(--green)">${f.name && f.amount && f.due ? 'Done! I read it for you.' : 'I got most of it.'}</p><p class="small muted">Give it a quick look and fix anything that's off.</p></div></div>
+      <div class="grow"><p style="font-weight:800;color:var(--green-text)">${f.name && f.amount && f.due ? 'Done! I read it for you.' : 'I got most of it.'}</p><p class="small muted">Give it a quick look and fix anything that's off.</p></div></div>
       <form id="billForm" class="col" style="display:flex;flex-direction:column;gap:12px" data-submit="saveScanned">
       ${billFields(f, warn)}
       <button class="btn green block" type="submit">Looks right, add it</button>
@@ -252,7 +263,7 @@ function scanView() {
   }
   return `<h1>Add a bill</h1>
     <p>Just send a screenshot. I'll fill in the biller, amount and due date for you. Nothing to type.</p>
-    <label class="drop">${sv(I.camera, 44, '#0F5C4D')}<span style="display:block;font-weight:800;margin-top:8px">Pick a screenshot</span>
+    <label class="drop">${sv(I.camera, 44, 'var(--green-text)')}<span style="display:block;font-weight:800;margin-top:8px">Pick a screenshot</span>
       <span class="small muted" style="display:block">From your photos, or take a photo of a paper bill</span>
       <input type="file" accept="image/*" data-change="scanFile" aria-label="Pick a screenshot"></label>
     <p class="small muted" style="font-weight:700">Works with screenshots from</p>
@@ -296,12 +307,12 @@ function updatedText(t) {
 
 /* ----- goals ----- */
 function goalsView() {
-  const colors = ['#0F5C4D', '#C2410C', '#B45309', '#1D4ED8', '#6C2BD9'];
+  const colors = ['var(--green-text)', '#C2410C', '#B45309', '#1D4ED8', '#6C2BD9'];
   return `<h1>My goals</h1><p class="muted small" style="margin-top:-8px">Set a target and a date. I'll tell you how much to set aside each week.</p>
     ${S.goals.length ? S.goals.map((g, i) => { const p = Math.min(100, Math.round(g.saved / g.target * 100)) || 0; const w = weeklyFor(g); const c = colors[i % colors.length];
-      return `<button class="list-btn" data-act="openGoal" data-id="${g.id}"><span class="ring" style="width:64px;height:64px;background:conic-gradient(${c} 0 ${p}%,#E6EEEA ${p}% 100%)"><span style="width:50px;height:50px;font-size:14px">${p}%</span></span>
+      return `<button class="list-btn" data-act="openGoal" data-id="${g.id}"><span class="ring" style="width:64px;height:64px;background:conic-gradient(${c} 0 ${p}%,var(--track) ${p}% 100%)"><span style="width:50px;height:50px;font-size:14px">${p}%</span></span>
       <span class="grow"><span style="display:block;font-size:16px;font-weight:700">${esc(g.name)}</span><span class="small muted" style="display:block">${peso(g.saved)} of ${peso(g.target)}</span>
-      <span class="small" style="display:block;color:var(--green);font-weight:700">${p >= 100 ? 'Reached! Well done.' : w != null ? peso(Math.ceil(w)) + '/week · reach by ' + monthName(g.by) : 'No date set'}</span></span></button>`; }).join('')
+      <span class="small" style="display:block;color:var(--green-text);font-weight:700">${p >= 100 ? 'Reached! Well done.' : w != null ? peso(Math.ceil(w)) + '/week · reach by ' + monthName(g.by) : 'No date set'}</span></span></button>`; }).join('')
     : `<div class="empty">No goals yet. Emergency fund, a trip, a new phone: pick one to start.</div>`}
     <button class="btn dashed block" data-act="newGoal">+ Add a goal</button>`;
 }
@@ -343,14 +354,17 @@ function settingsView() {
     : 'Reminder: ' + u.name + ' ' + peso(u.amount) + ' is due on ' + fmtDate(u.due) + '.';
   const delList = (kind, items, sub) => items.length ? `<div class="card" style="padding:0 12px">${items.map((it) => {
     const key = kind + ':' + it.id;
-    return ui.ask === key ? `<div class="del-row ask"><span class="grow" style="font-weight:700;color:#8A2E13">Delete ${esc(it.name)}?</span>
+    return ui.ask === key ? `<div class="del-row ask"><span class="grow" style="font-weight:700;color:var(--ask-text)">Delete ${esc(it.name)}?</span>
       <button class="btn ghost small" data-act="askCancel">Keep</button><button class="btn danger small" data-act="doDelete" data-v="${key}">Delete</button></div>`
       : `<div class="del-row"><span class="dot" style="background:${esc(it.color || '#5B6B67')}"></span><span class="grow"><span style="display:block;font-weight:700">${esc(it.name)}</span><span class="small muted">${sub(it)}</span></span>
-      <button class="trash" data-act="askDelete" data-v="${key}" aria-label="Delete ${esc(it.name)}">${sv(I.trash, 18, '#B4441F')}</button></div>`;
+      <button class="trash" data-act="askDelete" data-v="${key}" aria-label="Delete ${esc(it.name)}">${sv(I.trash, 18, 'var(--danger-text)')}</button></div>`;
   }).join('')}</div>` : '<p class="small muted">Nothing here yet.</p>';
   const label = (t) => (timeOpts.find((o) => o[0] === t) || [t, t])[1];
   return `<div class="row"><button class="icon-btn" data-act="closeSettings" aria-label="Back">${sv(I.back)}</button><h1>Settings</h1></div>
-    <button class="list-btn" data-act="openProfile">${avatar(44)}<span class="grow"><span style="display:block;font-weight:700">My profile</span><span class="small muted">Name, photo, reset all data</span></span>${sv(I.next, 20, '#55706A')}</button>
+    <button class="list-btn" data-act="openProfile">${avatar(44)}<span class="grow"><span style="display:block;font-weight:700">My profile</span><span class="small muted">Name, photo, reset all data</span></span>${sv(I.next, 20, 'var(--muted)')}</button>
+    <div><h2 style="margin-bottom:10px">Appearance</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="seg" role="radiogroup" aria-label="Appearance">${[['auto', 'Match my phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button role="radio" aria-checked="${(S.theme || 'auto') === k}" data-act="setTheme" data-v="${k}">${l}</button>`).join('')}</div>
+      <p class="small muted">${(S.theme || 'auto') === 'auto' ? 'Switches to dark when your phone is in dark mode.' : (S.theme === 'dark' ? 'Dark mode is on.' : 'Light mode is on.')}</p></div></div>
     <div class="dark" style="padding:18px"><p style="font-size:17px;font-weight:800">Bill reminders</p>
       <p class="small muted">${n.days.length ? 'At ' + label(n.time) + ', ' + n.days.slice().sort((a, b) => b - a).map((d) => d === 0 ? 'on the due day' : d + (d === 1 ? ' day' : ' days') + ' before').join(', ') : 'Pick at least one day below'}</p>
       <p class="small" style="margin:16px 0 8px;font-weight:700;color:var(--pale)">Remind me</p>
@@ -359,7 +373,7 @@ function settingsView() {
       <div class="chips">${timeOpts.map(([k, l]) => `<button class="choice" data-act="notifTime" data-v="${k}" aria-pressed="${n.time === k}">${l}</button>`).join('')}</div>
       <p class="small" style="margin:16px 0 8px;font-weight:700;color:var(--pale)">How it sounds</p>
       <div class="chips"><button class="choice" data-act="notifTone" data-v="friendly" aria-pressed="${n.tone === 'friendly'}">Friendly game style</button><button class="choice" data-act="notifTone" data-v="plain" aria-pressed="${n.tone === 'plain'}">Plain and simple</button></div>
-      <div style="margin-top:16px;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px"><p class="small" style="font-weight:700;color:var(--muted)">Preview · ${label(n.time)}</p><p style="font-weight:600;margin-top:2px">${esc(preview)}</p></div>
+      <div style="margin-top:16px;background:#fff;color:var(--ink);border-radius:16px;padding:12px 14px"><p class="small" style="font-weight:700;color:#55706A">Preview · ${label(n.time)}</p><p style="font-weight:600;margin-top:2px">${esc(preview)}</p></div>
       <button class="btn sun block" style="margin-top:16px" data-act="exportCal">${sv(I.cal, 20, '#0E2A24')}Put reminders on my phone</button>
       <p class="small muted" style="margin-top:8px">Adds your bills to your phone's Calendar with alerts at the times above, so you get notified even when the app is closed. Tap it again after you add or change bills.</p></div>
     <div><h2>Fix a mistake</h2><p class="small muted" style="margin:2px 0 10px">Typed something wrong? Delete it here. You can undo right after.</p>
@@ -371,7 +385,7 @@ function settingsView() {
       <div class="del-row"><span class="grow"><span style="display:block;font-weight:600">Unlock with Face ID</span><span class="small muted">iPhone Face ID, or fingerprint on Android</span></span>
         <button class="switch" role="switch" aria-checked="${!!(S.faceOn && S.faceId)}" data-act="toggleFace" aria-label="Unlock with Face ID"><i></i></button></div>
       <div class="del-row"><span class="grow" style="font-weight:600">Lock the app</span></div>
-      <div class="chips" style="padding-bottom:12px">${[[0, 'Right away'], [1, 'After 1 minute'], [5, 'After 5 minutes']].map(([k, l]) => `<button class="choice" style="background:${S.autoLock === k ? 'var(--green)' : '#E6EEEA'};color:${S.autoLock === k ? '#fff' : 'var(--ink)'}" data-act="autoLock" data-v="${k}" aria-pressed="${S.autoLock === k}">${l}</button>`).join('')}</div></div></div>
+      <div class="chips" style="padding-bottom:12px">${[[0, 'Right away'], [1, 'After 1 minute'], [5, 'After 5 minutes']].map(([k, l]) => `<button class="choice" style="background:${S.autoLock === k ? 'var(--green)' : 'var(--track)'};color:${S.autoLock === k ? '#fff' : 'var(--text)'}" data-act="autoLock" data-v="${k}" aria-pressed="${S.autoLock === k}">${l}</button>`).join('')}</div></div></div>
     <div><h2 style="margin-bottom:10px">Backup</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
       <p class="small muted">Your data lives only on this phone. Save a backup file now and then, especially before changing phones.</p>
       <button class="btn ghost block" data-act="backup">Save a backup file</button>
@@ -421,6 +435,7 @@ const A = {};
 A.tab = (el) => { ui.tab = el.dataset.v; ui.page = null; ui.ask = null; window.scrollTo(0, 0); render(); };
 A.openSettings = () => { ui.page = 'settings'; ui.ask = null; window.scrollTo(0, 0); render(); };
 A.closeSettings = () => { ui.page = null; render(); };
+A.setTheme = (el) => { S.theme = el.dataset.v; save(); applyTheme(); render(); };
 A.openProfile = () => { ui.page = 'profile'; ui.ask = null; window.scrollTo(0, 0); render(); };
 A.removePhoto = () => { const old = S.profile.photo; S.profile.photo = ''; save(); render(); toast('Photo removed', { label: 'Undo', run: () => { S.profile.photo = old; save(); render(); } }); };
 A.lockNow = () => { lock(); };

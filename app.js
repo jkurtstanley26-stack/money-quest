@@ -68,7 +68,8 @@ const I = {
   camera: 'M3 8a3 3 0 0 1 3-3h1.5L9 3h6l1.5 2H18a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   cal: 'M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
   plus: 'M12 5v14M5 12h14',
-  x: 'M6 6l12 12M18 6 6 18'
+  x: 'M6 6l12 12M18 6 6 18',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0'
 };
 
 /* ---------- data ---------- */
@@ -77,7 +78,8 @@ const blank = () => ({
   v: 1, pinHash: null, pinSalt: null, faceId: null, faceOn: false,
   bills: [], accounts: [], goals: [], history: [],
   xp: 0, streak: 0, later: { date: '', ids: [] }, lastNudge: '',
-  notif: { days: [3, 1, 0], time: '08:00', tone: 'friendly' }, autoLock: 1
+  notif: { days: [3, 1, 0], time: '08:00', tone: 'friendly' }, autoLock: 1,
+  profile: { name: '', photo: '' }
 });
 let S;
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); } catch (e) { S = blank(); }
@@ -121,6 +123,7 @@ function render() {
   if (ui.locked) { app.innerHTML = lockView(); return; }
   let body;
   if (ui.page === 'settings') body = settingsView();
+  else if (ui.page === 'profile') body = profileView();
   else body = { home: homeView, bills: billsView, scan: scanView, money: moneyView, goals: goalsView }[ui.tab]();
   app.innerHTML = '<main class="screen">' + body + '</main>' + navView() + (ui.sheet ? sheetView() : '');
   if (ui.sheet && ui.sheet.focus) { const f = $(ui.sheet.focus); if (f) f.focus(); ui.sheet.focus = null; }
@@ -176,7 +179,8 @@ function homeView() {
       <p style="margin-top:16px;font-size:28px;font-weight:800;line-height:1.15">No bills waiting. Nice work.</p></div>`;
   }
   const sub = soon.length ? peso(soon.reduce((s, b) => s + +b.amount, 0)) + ' · next: ' + esc(soon[0].name) + ', ' + fmtDate(soon[0].due) : 'You are clear for two weeks';
-  return `<div class="row between"><div><p class="muted small">${greet()},</p><h1>Money Quest</h1></div>
+  const nm = (S.profile && S.profile.name || '').trim();
+  return `<div class="row between"><button class="row" data-act="openProfile" aria-label="My profile" style="border:0;background:none;padding:0;text-align:left;gap:10px">${avatar(44)}<span><span class="muted small" style="display:block">${greet()}${nm ? ',' : ''}</span><span style="display:block;font-size:22px;font-weight:800;line-height:1.15">${nm ? esc(nm) : 'Money Quest'}</span></span></button>
     <div class="row" style="gap:8px"><button class="icon-btn" data-act="openSettings" aria-label="Settings">${sv(I.gear)}</button>
     <button class="icon-btn" data-act="lockNow" aria-label="Lock app">${sv(I.lock)}</button></div></div>
     ${hero}
@@ -304,6 +308,31 @@ function goalsView() {
 const monthName = (ym) => { if (!ym) return ''; const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1] + ' ' + y; };
 
 /* ----- settings ----- */
+function avatar(size) {
+  const ph = S.profile && S.profile.photo;
+  const nm = (S.profile && S.profile.name || '').trim();
+  const st = `width:${size}px;height:${size}px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--deep);color:var(--sun);font-weight:800;font-size:${Math.round(size * 0.4)}px`;
+  if (ph && /^data:image\//.test(ph)) return `<span style="${st}"><img src="${ph}" alt="" style="width:100%;height:100%;object-fit:cover"></span>`;
+  return `<span style="${st}" aria-hidden="true">${nm ? esc(nm[0].toUpperCase()) : sv(I.user, Math.round(size * 0.5), '#FFC845')}</span>`;
+}
+function profileView() {
+  const pr = S.profile || {};
+  const lv = level();
+  return `<div class="row"><button class="icon-btn" data-act="closeSettings" aria-label="Back">${sv(I.back)}</button><h1>My profile</h1></div>
+    <div class="dark" style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 20px;text-align:center">
+      ${avatar(104)}
+      <div><p style="font-size:22px;font-weight:800">${pr.name ? esc(pr.name) : 'Add your name'}</p><p class="small muted">Level ${lv} · ${titleFor(lv)} · ${S.history.length} ${S.history.length === 1 ? 'bill' : 'bills'} cleared</p></div>
+      <div class="row" style="flex-wrap:wrap;justify-content:center">
+        <label class="btn sun small" style="position:relative">${pr.photo ? 'Change photo' : 'Add a photo'}<input type="file" accept="image/*" data-change="profilePhoto" aria-label="Choose a profile photo" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+        ${pr.photo ? `<button class="btn small" style="background:var(--green2);color:#fff" data-act="removePhoto">Remove photo</button>` : ''}</div></div>
+    <form class="card" style="display:flex;flex-direction:column;gap:12px" data-submit="saveProfile">
+      <label class="field">My name<input class="input" name="name" value="${esc(pr.name || '')}" maxlength="40" autocomplete="given-name" placeholder="What should I call you?"></label>
+      <button class="btn green block" type="submit">Save name</button></form>
+    <div><h2 style="margin-bottom:10px">Start over</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
+      <p class="small muted">Reset deletes all your bills, balances, goals, levels, your name and photo, and your PIN from this phone. It can't be undone, so save a backup first if you might want it later.</p>
+      <button class="btn ghost block" data-act="backup">Save a backup file first</button>
+      <button class="btn danger block" data-act="eraseAll">Reset all my data</button></div></div>`;
+}
 function settingsView() {
   const n = S.notif;
   const dayOpts = [[7, '7 days before'], [3, '3 days before'], [1, '1 day before'], [0, 'On the due day']];
@@ -321,6 +350,7 @@ function settingsView() {
   }).join('')}</div>` : '<p class="small muted">Nothing here yet.</p>';
   const label = (t) => (timeOpts.find((o) => o[0] === t) || [t, t])[1];
   return `<div class="row"><button class="icon-btn" data-act="closeSettings" aria-label="Back">${sv(I.back)}</button><h1>Settings</h1></div>
+    <button class="list-btn" data-act="openProfile">${avatar(44)}<span class="grow"><span style="display:block;font-weight:700">My profile</span><span class="small muted">Name, photo, reset all data</span></span>${sv(I.next, 20, '#55706A')}</button>
     <div class="dark" style="padding:18px"><p style="font-size:17px;font-weight:800">Bill reminders</p>
       <p class="small muted">${n.days.length ? 'At ' + label(n.time) + ', ' + n.days.slice().sort((a, b) => b - a).map((d) => d === 0 ? 'on the due day' : d + (d === 1 ? ' day' : ' days') + ' before').join(', ') : 'Pick at least one day below'}</p>
       <p class="small" style="margin:16px 0 8px;font-weight:700;color:var(--pale)">Remind me</p>
@@ -380,7 +410,7 @@ function sheetView() {
     inner = `<h2>Use Face ID to unlock?</h2><p class="muted">Open Money Quest with Face ID on iPhone, or your fingerprint on Android. Your PIN still works too.</p>
       <button class="btn green block" data-act="faceSetup">${sv(I.face, 22, '#fff')}Turn on Face ID</button><button class="btn ghost block" data-act="closeSheet">Not now</button>`;
   } else if (s.kind === 'erase') {
-    inner = `<h2>Erase everything?</h2><p class="muted">This deletes all bills, balances, goals and your PIN from this phone. It can't be undone. Save a backup first if you might want it later.</p>
+    inner = `<h2>Erase everything?</h2><p class="muted">This deletes all bills, balances, goals, your name and photo, and your PIN from this phone. It can't be undone. Save a backup first if you might want it later.</p>
       <button class="btn danger block" data-act="eraseConfirm">Yes, erase everything</button><button class="btn ghost block" data-act="closeSheet">Keep my data</button>`;
   }
   return `<div class="sheet-wrap" data-act="sheetBg"><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
@@ -391,6 +421,8 @@ const A = {};
 A.tab = (el) => { ui.tab = el.dataset.v; ui.page = null; ui.ask = null; window.scrollTo(0, 0); render(); };
 A.openSettings = () => { ui.page = 'settings'; ui.ask = null; window.scrollTo(0, 0); render(); };
 A.closeSettings = () => { ui.page = null; render(); };
+A.openProfile = () => { ui.page = 'profile'; ui.ask = null; window.scrollTo(0, 0); render(); };
+A.removePhoto = () => { const old = S.profile.photo; S.profile.photo = ''; save(); render(); toast('Photo removed', { label: 'Undo', run: () => { S.profile.photo = old; save(); render(); } }); };
 A.lockNow = () => { lock(); };
 A.toggleTotal = () => { ui.showTotal = !ui.showTotal; render(); };
 A.flip = (el) => { const id = el.dataset.id; ui.flipped[id] = !ui.flipped[id]; const card = el.closest('.flip'); if (card) card.classList.toggle('on', ui.flipped[id]); };
@@ -505,7 +537,24 @@ function loadTesseract() {
   if (!tessLoad) tessLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'reader/tesseract.min.js'; s.onload = res; s.onerror = () => { tessLoad = null; rej(new Error('load')); }; document.head.appendChild(s); });
   return tessLoad;
 }
+F.saveProfile = (form) => {
+  const name = String(new FormData(form).get('name') || '').trim().slice(0, 40);
+  S.profile = Object.assign({ name: '', photo: '' }, S.profile, { name }); save(); render(); toast(name ? 'Saved. Hi, ' + name + '!' : 'Name cleared');
+};
 const C = {};
+C.profilePhoto = async (input) => {
+  const file = input.files && input.files[0]; if (!file) return;
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, n, n);
+    URL.revokeObjectURL(url);
+    S.profile = Object.assign({ name: '', photo: '' }, S.profile, { photo: c.toDataURL('image/jpeg', 0.85) });
+    save(); render(); toast('Profile photo updated');
+  } catch (e) { toast("Couldn't open that picture. Try another one."); }
+};
 C.scanFile = async (input) => {
   const file = input.files && input.files[0]; if (!file) return;
   const url = URL.createObjectURL(file);

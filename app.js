@@ -204,14 +204,27 @@ function billsView() {
     <div class="dark" style="padding:16px"><div class="row between"><div><p class="small" style="color:var(--sun);font-weight:700">Level ${lv}</p><p style="font-size:20px;font-weight:800">${titleFor(lv)}</p></div>
       <div style="text-align:right"><p style="font-size:22px;font-weight:800">${S.streak}</p><p class="small muted">paid on time in a row</p></div></div>
       <div class="bar" style="margin-top:12px"><i style="width:${inLv / 5}%"></i></div><p class="small muted" style="margin-top:6px">${inLv} / 500 XP to the next level · pay 3+ days early for bonus XP</p></div>
-    ${list.length ? list.map((b) => { const d = daysUntil(b.due); return `<div class="bill ${d < 0 ? 'over' : ''}">
-      <button data-act="editBill" data-id="${b.id}" style="flex:1;display:flex;gap:12px;align-items:center;border:0;background:none;padding:0;text-align:left" aria-label="Edit ${esc(b.name)}">
+    ${list.length ? billGroups(list).map((g) => `<section class="bgroup" aria-label="${g.title}">
+      <div class="row bghead"><span class="chip" style="background:${g.bg};color:${g.fg}">${g.title}</span><span class="small muted" style="font-weight:600">${g.items.length} ${g.items.length === 1 ? 'bill' : 'bills'}</span><span class="grow"></span><strong>${peso(g.items.reduce((t, b) => t + Number(b.amount || 0), 0))}</strong></div>
+      ${g.items.map((b) => { const d = daysUntil(b.due); const late = d < 0, soon = d >= 0 && d <= 7; return `<div class="bill ${late ? 'over' : soon ? 'soon' : ''}">
+      <button data-act="editBill" data-id="${b.id}" style="flex:1;display:flex;gap:12px;align-items:center;border:0;background:none;padding:0;text-align:left;color:inherit" aria-label="Edit ${esc(b.name)}">
       <span class="logo" style="background:${esc(b.color)}">${esc(b.name.slice(0, 3))}</span>
-      <span class="grow"><span style="display:block;font-weight:700">${esc(b.name)} · ${peso(b.amount)}</span><span class="small muted" style="display:block">Due ${fmtDate(b.due)} · ${whenText(d).toLowerCase()}${b.repeat ? ' · monthly' : ''}</span></span></button>
-      <button class="btn coral small" data-act="pay" data-id="${b.id}">Mark paid</button></div>`; }).join('')
+      <span class="grow"><span style="display:block;font-weight:700">${esc(b.name)} · ${peso(b.amount)}</span><span class="small sub" style="display:block">Due ${fmtDate(b.due)} · ${late ? (-d) + (d === -1 ? ' day' : ' days') + ' late, no stress' : whenText(d).toLowerCase()}${b.repeat ? ' · monthly' : ''}</span></span></button>
+      <button class="btn ${soon ? 'sun' : 'coral'} small" data-act="pay" data-id="${b.id}">Mark paid</button></div>`; }).join('')}</section>`).join('')
       : `<div class="empty">No bills yet. Send a screenshot of a bill and I'll fill it in for you.</div>`}
     <button class="btn ghost block" data-act="newBill">+ Add a bill by typing</button>
-    ${S.history.length ? `<h2 style="margin-top:6px">Recently cleared</h2>` + S.history.slice(0, 5).map((h) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid #EEF3F1;padding:6px 0"><span><strong>${esc(h.name)}</strong> · ${peso(h.amount)}</span><span class="muted">${fmtDate(h.paidOn)} · +${h.xp} XP</span></div>`).join('') : ''}`;
+    ${S.history.length ? `<div class="row bghead" style="margin-top:6px"><span class="chip" style="background:#EEF8F4;color:var(--green)">Cleared</span><span class="small muted" style="font-weight:600">recently paid</span></div>` + S.history.slice(0, 5).map((h) => `<div class="row small" style="justify-content:space-between;border-bottom:1px solid #EEF3F1;padding:6px 0"><span><strong>${esc(h.name)}</strong> · ${peso(h.amount)}</span><span class="muted">${fmtDate(h.paidOn)} · +${h.xp} XP</span></div>`).join('') : ''}`;
+}
+
+function billGroups(list) {
+  const defs = [
+    ['Late', (d) => d < 0, 'var(--danger)', '#fff'],
+    ['This week', (d) => d >= 0 && d <= 7, 'var(--sun)', 'var(--ink)'],
+    ['Next 15 days', (d) => d >= 8 && d <= 15, 'var(--green)', '#fff'],
+    ['Later', (d) => d > 15, '#DDF0EA', 'var(--ink)']
+  ];
+  const sorted = list.slice().sort((a, b) => String(a.due).localeCompare(String(b.due)));
+  return defs.map(([title, test, bg, fg]) => ({ title, bg, fg, items: sorted.filter((b) => test(daysUntil(b.due))) })).filter((g) => g.items.length);
 }
 
 /* ----- scan ----- */

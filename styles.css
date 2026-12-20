@@ -79,6 +79,12 @@ nav.tabs button[aria-current=page] span{background:#DDF0EA}
 /* bill cards */
 .bill{border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;background:#fff;width:100%;text-align:left}
 .bill.over{border-color:#F3C4B3;background:#FFF6F2}
+.bill .sub{color:var(--muted,#55706A)}
+.bill.over .sub{color:var(--danger)}
+.bill.soon{background:var(--deep);border-color:var(--deep);color:#fff}
+.bill.soon .sub{color:var(--pale)}
+.bgroup{display:flex;flex-direction:column;gap:8px}
+.bghead{gap:8px;align-items:center}
 /* forms */
 label.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
 .input{width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;font-weight:600;color:var(--ink);background:#fff}
